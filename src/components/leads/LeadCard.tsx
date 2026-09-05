@@ -91,23 +91,22 @@ function AssignLeadSelect({ leadId, assignedTo }: { leadId: string, assignedTo?:
 }
 
 export function LeadCard({ lead, onClick, onDragStart, isDragging = false, onHistory }: LeadCardProps) {
-  const scoreLead = useScoreLead();
+  // const scoreLead = useScoreLead();
   const updateLead = useUpdateLead();
 
-  const handleScore = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      await scoreLead.mutateAsync(lead.id);
-      toast.success('Lead scored successfully');
-    } catch (error) {
-      toast.error('Failed to score lead');
-    }
-  };
+  // const handleScore = async (e: React.MouseEvent) => {
+  //   e.stopPropagation();
+  //   try {
+  //     await scoreLead.mutateAsync(lead.id);
+  //     toast.success('Lead scored successfully');
+  //   } catch (error) {
+  //     toast.error('Failed to score lead');
+  //   }
+  // };
 
   const handleAddToTelephony = async (e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      const updateLead = useUpdateLead();
       await updateLead.mutateAsync({
         id: lead.id,
         is_telephony_enabled: true
@@ -136,94 +135,64 @@ export function LeadCard({ lead, onClick, onDragStart, isDragging = false, onHis
           </div>
           <div>
             <h4 className="font-semibold text-foreground text-sm">{lead.name}</h4>
-            <p className="text-xs text-muted-foreground">{lead.source || 'Unknown'}</p>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className={cn(
+                "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border leading-none",
+                lead.client_type === 'seller'
+                  ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-200 dark:border-purple-800"
+                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+              )}>
+                {lead.client_type === 'seller' ? 'Seller' : 'Buyer'}
+              </span>
+              <span className="text-xs text-muted-foreground/80">{lead.source || 'Direct'}</span>
+            </div>
           </div>
         </div>
         
-        {/* Lead Score Badge & Status */}
+        {/* Lead Status Tag */}
         <div className="flex items-center gap-2">
-          {lead.lead_score !== null ? (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className={cn(
-                    "px-2 py-1 rounded-full text-xs font-bold flex items-center gap-1",
-                    getScoreColor(lead.lead_score)
-                  )}>
-                    <Zap className="w-3 h-3" />
-                    {lead.lead_score}
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs">
-                  <p className="font-semibold">{getScoreLabel(lead.lead_score)} Lead</p>
-                  {lead.score_reasoning && (
-                    <p className="text-xs mt-1">{lead.score_reasoning}</p>
-                  )}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          ) : (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-7 px-2 text-xs"
-              onClick={handleScore}
-              disabled={scoreLead.isPending}
-            >
-              {scoreLead.isPending ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
-              ) : (
-                <>
-                  <Zap className="w-3 h-3 mr-1" />
-                  Score
-                </>
-              )}
-            </Button>
-          )}
-          {/* Lead Status Tag */}
           <div className={cn(
-            "px-2 py-1 rounded-full text-xs font-semibold border",
+            "px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider border",
             lead.lead_status === 'hot' ? 'bg-destructive/10 text-destructive border-destructive/20' :
             lead.lead_status === 'warm' ? 'bg-warning/10 text-warning border-warning/20' :
             'bg-info/10 text-info border-info/20'
           )}>
             {lead.lead_status ? lead.lead_status.charAt(0).toUpperCase() + lead.lead_status.slice(1) : 'Cold'}
           </div>
-
         </div>
       </div>
 
-      <div className="space-y-2 text-xs text-muted-foreground">
+      <div className="space-y-1.5 text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
-          <Phone className="w-3.5 h-3.5" />
-          <span>{lead.phone}</span>
+          <Phone className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0" />
+          <span className="tabular-nums">{lead.phone}</span>
         </div>
         {lead.location && (
           <div className="flex items-center gap-2">
-            <MapPin className="w-3.5 h-3.5" />
+            <MapPin className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0" />
             <span className="truncate">{lead.location}</span>
           </div>
         )}
         <div className="flex items-center gap-2">
-          <Calendar className="w-3.5 h-3.5" />
-          <span>{format(new Date(lead.created_at), 'MMM d, yyyy')}</span>
+          <Calendar className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0" />
+          <span className="tabular-nums">{format(new Date(lead.created_at), 'MMM d, yyyy')}</span>
         </div>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-border">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-foreground">{lead.property_type || 'Not specified'}</span>
-          <span className="text-xs font-semibold text-primary">{lead.budget || 'No budget'}</span>
+      <div className="mt-3 pt-2.5 border-t border-border/70">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-foreground truncate">{lead.property_type || 'Not specified'}</span>
+          <span className="text-xs font-bold text-primary tabular-nums shrink-0">{lead.budget || 'No budget'}</span>
         </div>
       </div>
 
       {lead.tags && lead.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-3">
+        <div className="flex flex-wrap gap-1.5 mt-2.5">
           {lead.tags.map((tag) => (
             <span
               key={tag}
               className={cn(
-                'text-xs px-2 py-0.5 rounded-full font-medium',
+                'text-[10.5px] px-2 py-0.5 rounded-full font-medium',
                 tag === 'Hot Lead' ? 'bg-destructive/10 text-destructive' :
                 tag === 'Premium' ? 'bg-warning/10 text-warning' :
                 tag === 'Ready to Buy' ? 'bg-success/10 text-success' :
@@ -236,48 +205,32 @@ export function LeadCard({ lead, onClick, onDragStart, isDragging = false, onHis
         </div>
       )}
 
-      <div className="mt-3 text-xs text-muted-foreground flex items-center gap-2">
-        <span>Assigned to:</span>
+      <div className="mt-3 text-xs text-muted-foreground flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium text-muted-foreground/80">Assigned to:</span>
         <AssignLeadSelect leadId={lead.id} assignedTo={lead.assigned_to} />
       </div>
 
-      <div className="mt-3 flex gap-2">
-        {/* {onHistory && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-            onClick={(e) => {
-              e.stopPropagation();
-              onHistory();
-            }}
-            title="View History"
-          >
-            <History className="w-3 h-3 mr-1" />
-            History
-          </Button>
-        )} */}
+      <div className="mt-3 flex gap-2 pt-1">
         <Button
           size="sm"
-          variant="ghost"
-          className="h-7 px-2 text-xs text-green-600 hover:text-green-700 hover:bg-green-50"
+          variant="outline"
+          className="h-7 px-2.5 text-xs text-green-600 hover:text-green-700 hover:bg-green-500/10 border-green-200 dark:border-green-900/50 flex-1"
           onClick={(e) => {
             e.stopPropagation();
-            // Add WhatsApp functionality here if needed
           }}
-          title="Add to WhatsApp"
+          title="WhatsApp"
         >
-          <MessageCircle className="w-3 h-3 mr-1" />
+          <MessageCircle className="w-3.5 h-3.5 mr-1" />
           WhatsApp
         </Button>
         <Button
           size="sm"
-          variant="ghost"
-          className="h-7 px-2 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+          variant="outline"
+          className="h-7 px-2.5 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-500/10 border-blue-200 dark:border-blue-900/50 flex-1"
           onClick={handleAddToTelephony}
-          title="Add to Telephony"
+          title="Telephony"
         >
-          <Phone className="w-3 h-3 mr-1" />
+          <Phone className="w-3.5 h-3.5 mr-1" />
           Telephony
         </Button>
       </div>

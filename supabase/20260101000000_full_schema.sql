@@ -145,6 +145,7 @@ CREATE TABLE IF NOT EXISTS public.user_roles (
   company_id UUID NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
   role app_role NOT NULL DEFAULT 'sales',
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   UNIQUE (user_id, company_id)
 );
 
@@ -163,6 +164,7 @@ CREATE TABLE IF NOT EXISTS public.leads (
   email TEXT,
   location TEXT,
   property_type TEXT,
+  client_type TEXT DEFAULT 'buyer',
   budget TEXT,
   source TEXT,
   notes TEXT[] DEFAULT ARRAY[]::text[],

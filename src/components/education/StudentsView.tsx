@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { StudentPipeline } from './StudentPipeline';
 import { useStudents } from '@/hooks/useStudents';
-import { LayoutGrid, List, Filter, Download, Upload } from 'lucide-react';
+import { LayoutGrid, List, Filter, Download, Upload, X, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,6 +22,10 @@ import { filterBySearch } from '@/lib/sectionSearch';
 import { ImportCSVDialog } from '@/components/leads/ImportCSVDialog';
 import type { FieldDef } from '@/components/leads/ImportCSVDialog';
 import { generateCSV, downloadCSV, normalizePhone } from '@/lib/csvUtils';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { matchesDateRange, DATE_RANGE_OPTIONS } from '@/lib/dateFilters';
 
 const STUDENT_FIELD_DEFS: FieldDef[] = [
   { key: 'Name', label: 'Name', required: true, aliases: ['name', 'fullname', 'studentname', 'studentfullname', 'clientname', 'contactname', 'firstname'] },
@@ -95,28 +99,71 @@ function StageSelect({ studentId, stage }: { studentId: string, stage: string })
 
 export function StudentsView() {
   const [viewMode, setViewMode] = useState<'pipeline' | 'list'>('pipeline');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filters, setFilters] = useState({
+    stage: 'all',
+    assigned_to: 'all',
+    has_parent_info: 'all',
+    date_range: 'all_time',
+  });
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const { data: students, isLoading } = useStudents();
+  const { data: profiles } = useProfiles();
   const deleteStudent = useDeleteStudent();
   const createStudent = useCreateStudent();
   const createWhatsAppConversation = useCreateWhatsAppConversation();
   const { search } = useSectionSearch();
   const [importDialogOpen, setImportDialogOpen] = useState(false);
 
-  const filteredStudents = useMemo(
-    () =>
-      filterBySearch(students, search, (student) => [
-        student.name,
-        student.phone,
-        student.email,
-        student.parent_name,
-        student.parent_phone,
-        student.parent_email,
-        student.stage,
-      ]),
-    [students, search]
-  );
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filters.stage !== 'all') count++;
+    if (filters.assigned_to !== 'all') count++;
+    if (filters.has_parent_info !== 'all') count++;
+    if (filters.date_range !== 'all_time') count++;
+    return count;
+  }, [filters]);
+
+  const resetFilters = () => {
+    setFilters({
+      stage: 'all',
+      assigned_to: 'all',
+      has_parent_info: 'all',
+      date_range: 'all_time',
+    });
+  };
+
+  const filteredStudents = useMemo(() => {
+    let list = students || [];
+
+    if (filters.stage !== 'all') {
+      list = list.filter((s) => s.stage === filters.stage);
+    }
+    if (filters.assigned_to === 'unassigned') {
+      list = list.filter((s) => !s.assigned_to);
+    } else if (filters.assigned_to !== 'all') {
+      list = list.filter((s) => s.assigned_to === filters.assigned_to);
+    }
+    if (filters.has_parent_info === 'yes') {
+      list = list.filter((s) => !!(s.parent_name || s.parent_phone || s.parent_email));
+    } else if (filters.has_parent_info === 'no') {
+      list = list.filter((s) => !s.parent_name && !s.parent_phone && !s.parent_email);
+    }
+    if (filters.date_range !== 'all_time') {
+      list = list.filter((s) => matchesDateRange(s.created_at, filters.date_range));
+    }
+
+    return filterBySearch(list, search, (student) => [
+      student.name,
+      student.phone,
+      student.email,
+      student.parent_name,
+      student.parent_phone,
+      student.parent_email,
+      student.stage,
+    ]);
+  }, [students, search, filters]);
 
   const handleEdit = (student: Student) => {
     setSelectedStudent(student);
@@ -208,6 +255,7 @@ export function StudentsView() {
         company_id: student.company_id,
         last_message_at: new Date().toISOString(),
       });
+      toast.success(`Student ${student.name} added to WhatsApp inbox`);
     } catch (error) {
       console.error('Error adding student to WhatsApp:', error);
       toast.error('Failed to add student to WhatsApp');
@@ -315,6 +363,17 @@ export function StudentsView() {
     toast.success('Students exported successfully');
   };
 
+  const studentStageOptions = [
+    { value: 'new_students', label: 'New Students' },
+    { value: 'contacted', label: 'Contacted' },
+    { value: 'demo_scheduled', label: 'Demo Scheduled' },
+    { value: 'demo_attended', label: 'Demo Attended' },
+    { value: 'interested', label: 'Interested' },
+    { value: 'fees_discussed', label: 'Fees Discussed' },
+    { value: 'enrolled', label: 'Enrolled' },
+    { value: 'lost', label: 'Lost' },
+  ];
+
   return (
     <div className="space-y-4 animate-fade-in">
       {/* Toolbar */}
@@ -341,20 +400,196 @@ export function StudentsView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
-            <Filter className="w-4 h-4 mr-2" />
-            Filters
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setImportDialogOpen(true)} className="flex-1 sm:flex-none">
-            <Upload className="w-4 h-4 mr-2" />
+          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant={activeFilterCount > 0 ? 'default' : 'outline'}
+                size="sm"
+                className={cn(
+                  "flex-1 sm:flex-none h-9 text-xs font-medium transition-all shadow-xs",
+                  activeFilterCount > 0 && "bg-primary text-primary-foreground font-semibold shadow-sm"
+                )}
+              >
+                <Filter className="w-3.5 h-3.5 mr-1.5" />
+                Filters
+                {activeFilterCount > 0 && (
+                  <span className="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold font-mono rounded-full bg-white/20 text-white leading-none">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 sm:w-96 p-4 max-h-[85vh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-border/80">
+                <div className="flex items-center gap-2">
+                  <Filter className="w-4 h-4 text-primary" />
+                  <h4 className="font-semibold text-sm text-foreground tracking-tight">Filter Students & Inquiries</h4>
+                </div>
+                {activeFilterCount > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={resetFilters}
+                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <RotateCcw className="w-3 h-3 mr-1" />
+                    Reset
+                  </Button>
+                )}
+              </div>
+
+              <div className="space-y-3.5 text-xs">
+                {/* Stage */}
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Student Stage</Label>
+                  <Select
+                    value={filters.stage}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, stage: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All Stages" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Stages</SelectItem>
+                      {studentStageOptions.map(opt => (
+                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Assigned Member */}
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Assigned Counselor</Label>
+                  <Select
+                    value={filters.assigned_to}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, assigned_to: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All Counselors" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Counselors</SelectItem>
+                      <SelectItem value="unassigned">Unassigned</SelectItem>
+                      {(profiles || []).map(p => (
+                        <SelectItem key={p.user_id} value={p.user_id}>{p.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Has Parent Info */}
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Parent / Guardian Info</Label>
+                  <Select
+                    value={filters.has_parent_info}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, has_parent_info: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All</SelectItem>
+                      <SelectItem value="yes">Has Parent Info</SelectItem>
+                      <SelectItem value="no">No Parent Info</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Date Range */}
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Date Added</Label>
+                  <Select
+                    value={filters.date_range}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, date_range: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All Time" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DATE_RANGE_OPTIONS.map(opt => (
+                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="pt-2 flex justify-between items-center">
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    Showing {filteredStudents.length} of {students?.length || 0} students
+                  </span>
+                  <Button size="sm" onClick={() => setFilterOpen(false)} className="h-8 px-3 text-xs font-medium">
+                    Apply Filters
+                  </Button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+          <Button variant="outline" size="sm" onClick={() => setImportDialogOpen(true)} className="flex-1 sm:flex-none h-9 text-xs font-medium">
+            <Upload className="w-3.5 h-3.5 mr-1.5" />
             Import CSV
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExport} className="flex-1 sm:flex-none">
-            <Download className="w-4 h-4 mr-2" />
+          <Button variant="outline" size="sm" onClick={handleExport} className="flex-1 sm:flex-none h-9 text-xs font-medium">
+            <Download className="w-3.5 h-3.5 mr-1.5" />
             Export
           </Button>
         </div>
       </div>
+
+      {/* Active Filter Chips Bar */}
+      {activeFilterCount > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-secondary/50 border border-border/80 text-xs">
+          <span className="text-muted-foreground font-medium mr-1 text-xs">Active filters:</span>
+          {filters.stage !== 'all' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Stage: <strong>{studentStageOptions.find(s => s.value === filters.stage)?.label || filters.stage}</strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, stage: 'all' }))}
+              />
+            </span>
+          )}
+          {filters.assigned_to !== 'all' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Counselor: <strong>
+                {filters.assigned_to === 'unassigned'
+                  ? 'Unassigned'
+                  : profiles?.find(p => p.user_id === filters.assigned_to)?.name || 'Member'}
+              </strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, assigned_to: 'all' }))}
+              />
+            </span>
+          )}
+          {filters.has_parent_info !== 'all' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Parent Info: <strong>{filters.has_parent_info === 'yes' ? 'Available' : 'Missing'}</strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, has_parent_info: 'all' }))}
+              />
+            </span>
+          )}
+          {filters.date_range !== 'all_time' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Date: <strong>{DATE_RANGE_OPTIONS.find(d => d.value === filters.date_range)?.label || filters.date_range}</strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, date_range: 'all_time' }))}
+              />
+            </span>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={resetFilters}
+            className="h-6 px-2 text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded ml-auto transition-colors"
+          >
+            Clear all
+          </Button>
+        </div>
+      )}
 
       <ImportCSVDialog
         open={importDialogOpen}
@@ -368,7 +603,7 @@ export function StudentsView() {
 
       {/* Content */}
       {viewMode === 'pipeline' ? (
-        <StudentPipeline />
+        <StudentPipeline students={filteredStudents} />
       ) : (
       <div className="card-elevated overflow-hidden">
         <div className="overflow-x-auto">

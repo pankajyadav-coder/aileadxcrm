@@ -18,7 +18,8 @@ const leadSchema = z.object({
   email: z.string().trim().email('Invalid email address').max(255).optional().or(z.literal('')),
   budget: z.string().trim().min(1, 'Budget is required').max(50, 'Budget must be less than 50 characters'),
   location: z.string().trim().max(200, 'Location must be less than 200 characters').optional().or(z.literal('')),
-  property_type: z.string().trim().max(50).optional().or(z.literal('')),
+  property_type: z.string().trim().max(100, 'Property type must be less than 100 characters').optional().or(z.literal('')),
+  client_type: z.enum(['buyer', 'seller']).default('buyer'),
   source: z.string().trim().max(50).optional().or(z.literal('')),
   stage: z.enum(['new', 'contacted', 'follow-up', 'site-visit', 'negotiation', 'closed-won', 'closed-lost']).default('new'),
 });
@@ -30,7 +31,6 @@ interface AddLeadDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const propertyTypes = ['1 BHK', '2 BHK', '3 BHK', '4+ BHK', 'Plot', 'Commercial', 'Villa'];
 const sources = ['Facebook Ads', 'Google Ads', 'WhatsApp', '99acres', 'MagicBricks', 'Housing.com', 'Referral', 'Walk-in', 'Other'];
 
 export function AddLeadDialog({ open, onOpenChange }: AddLeadDialogProps) {
@@ -46,6 +46,7 @@ export function AddLeadDialog({ open, onOpenChange }: AddLeadDialogProps) {
       budget: '',
       location: '',
       property_type: '',
+      client_type: 'buyer',
       source: '',
       stage: 'new',
     },
@@ -60,6 +61,7 @@ export function AddLeadDialog({ open, onOpenChange }: AddLeadDialogProps) {
         budget: data.budget,
         location: data.location || null,
         property_type: data.property_type || null,
+        client_type: data.client_type || 'buyer',
         source: data.source || null,
         stage: data.stage,
       });
@@ -172,24 +174,35 @@ export function AddLeadDialog({ open, onOpenChange }: AddLeadDialogProps) {
 
             <FormField
               control={form.control}
+              name="client_type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Client Type *</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value || 'buyer'}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select client type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="buyer">Buyer (Looking to Buy / Rent)</SelectItem>
+                      <SelectItem value="seller">Seller (Looking to Sell / Lease)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="property_type"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Property Type</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select property type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {propertyTypes.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {type}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input placeholder="e.g., 2 BHK, 3 BHK, Villa, Commercial Plot, Penthouse" {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

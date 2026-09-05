@@ -21,8 +21,11 @@ import { useCurrentProfile } from '@/hooks/useProfiles';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useIndustry } from '@/hooks/useIndustry';
 import { useTicketStats } from '@/hooks/useSupport';
-import { GraduationCap, BookOpen, Users2, CalendarCheck, FileText, DollarSign, Stethoscope, User, File, Pill, CreditCard, Car, FileCheck, ShoppingBag, Package, Archive, ClipboardList, Receipt, RotateCcw, Tag, Truck, QrCode, CheckCircle, UserCheck, Phone, Video, LayoutTemplate } from 'lucide-react';
-import { ShieldCheck } from 'lucide-react';
+import {
+  GraduationCap, BookOpen, Users2, CalendarCheck, FileText, DollarSign,
+  User, CreditCard, Car, FileCheck, CheckCircle, UserCheck, Phone, Video,
+  LayoutTemplate, BarChart2,
+} from 'lucide-react';
 import { useCurrentCompany } from '@/hooks/useCompany';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -32,103 +35,235 @@ interface SidebarProps {
   onCollapsedChange?: (collapsed: boolean) => void;
 }
 
-const realEstateMenuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: undefined },
-  { id: 'leads', label: 'Leads', icon: Users, badge: undefined },
-  { id: 'properties', label: 'Properties', icon: Building2, badge: undefined },
-  { id: 'employees', label: 'Employees', icon: UserCheck, badge: undefined },
-  { id: 'employee-attendance', label: 'Employee Attendance', icon: Calendar, badge: undefined },
-  { id: 'purchased', label: 'Purchased', icon: CheckCircle, badge: undefined },
-  { id: 'inbox', label: 'WhatsApp Inbox', icon: MessageSquare, badge: 3 },
-  { id: 'telephony', label: 'Telephony', icon: Phone, badge: undefined },
-  { id: 'visits', label: 'Site Visits', icon: Calendar, badge: undefined },
-  { id: 'followups', label: 'Follow-ups', icon: Clock, badge: 5 },
-  { id: 'workspace', label: 'Workspace', icon: Briefcase, badge: undefined },
-  { id: 'team', label: 'Team', icon: UserCog, badge: undefined },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3, badge: undefined },
-  { id: 'credits', label: 'Credits', icon: Wallet, badge: undefined },
-  { id: 'billing', label: 'Billing', icon: CreditCard, badge: undefined },
-  { id: 'templates', label: 'WA Templates', icon: LayoutTemplate, badge: undefined, metaOnly: true },
-  { id: 'support', label: 'Support', icon: LifeBuoy, badge: undefined },
-  { id: 'profile-settings', label: 'Profile Settings', icon: User, badge: undefined },
-  { id: 'company-settings', label: 'Company Settings', icon: Settings, superAdminOnly: true, badge: undefined },
+interface MenuItem {
+  id: string;
+  label: string;
+  icon: React.ElementType;
+  badge?: number;
+  superAdminOnly?: boolean;
+  metaOnly?: boolean;
+}
+
+interface MenuGroup {
+  group: string;
+  items: MenuItem[];
+}
+
+// ─── Real Estate ──────────────────────────────────────────────────────────────
+const realEstateGroups: MenuGroup[] = [
+  {
+    group: 'Workspace',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'workspace', label: 'Workspace', icon: Briefcase },
+    ],
+  },
+  {
+    group: 'Manage',
+    items: [
+      { id: 'leads', label: 'Leads', icon: Users },
+      { id: 'properties', label: 'Properties', icon: Building2 },
+      { id: 'purchased', label: 'Purchased', icon: CheckCircle },
+      { id: 'visits', label: 'Site Visits', icon: Calendar },
+      { id: 'followups', label: 'Follow-ups', icon: Clock },
+    ],
+  },
+  {
+    group: 'Team',
+    items: [
+      { id: 'employees', label: 'Employees', icon: UserCheck },
+      { id: 'employee-attendance', label: 'Employee Attendance', icon: CalendarCheck },
+      { id: 'team', label: 'Team', icon: UserCog },
+    ],
+  },
+  {
+    group: 'Communication',
+    items: [
+      { id: 'inbox', label: 'WhatsApp Inbox', icon: MessageSquare, badge: 3 },
+      { id: 'telephony', label: 'Telephony', icon: Phone },
+      { id: 'templates', label: 'WA Templates', icon: LayoutTemplate, metaOnly: true },
+    ],
+  },
+  {
+    group: 'Account & Analytics',
+    items: [
+      { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+      { id: 'reports', label: 'Reports', icon: BarChart2 },
+      { id: 'credits', label: 'Credits', icon: Wallet },
+      { id: 'billing', label: 'Billing', icon: CreditCard },
+    ],
+  },
+  {
+    group: 'Settings & Support',
+    items: [
+      { id: 'profile-settings', label: 'Profile Settings', icon: User },
+      { id: 'company-settings', label: 'Company Settings', icon: Settings, superAdminOnly: true },
+      { id: 'support', label: 'Support', icon: LifeBuoy },
+    ],
+  },
 ];
 
-const educationMenuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: undefined },
-  { id: 'students', label: 'Students', icon: Users2, badge: undefined },
-  { id: 'courses', label: 'Courses', icon: BookOpen, badge: undefined },
-  { id: 'batches', label: 'Batches', icon: CalendarCheck, badge: undefined },
-  { id: 'teachers', label: 'Teachers', icon: GraduationCap, badge: undefined },
-  { id: 'enrollments', label: 'Enrollments', icon: Users, badge: undefined },
-  { id: 'attendance', label: 'Attendance', icon: Calendar, badge: undefined },
-  { id: 'employees', label: 'Employees', icon: UserCheck, badge: undefined },
-  { id: 'employee-attendance', label: 'Employee Attendance', icon: Calendar, badge: undefined },
-  { id: 'fees', label: 'Fees', icon: DollarSign, badge: undefined },
-  { id: 'telephony', label: 'Telephony', icon: Phone, badge: undefined },
-  { id: 'whatsapp-inbox', label: 'WhatsApp Inbox', icon: MessageSquare, badge: undefined },
-  { id: 'workspace', label: 'Workspace', icon: Briefcase, badge: undefined },
-  { id: 'team', label: 'Team', icon: UserCog, badge: undefined },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3, badge: undefined },
-  { id: 'credits', label: 'Credits', icon: Wallet, badge: undefined },
-  { id: 'billing', label: 'Billing', icon: CreditCard, badge: undefined },
-  { id: 'templates', label: 'WA Templates', icon: LayoutTemplate, badge: undefined, metaOnly: true },
-  { id: 'support', label: 'Support', icon: LifeBuoy, badge: undefined },
-  { id: 'profile-settings', label: 'Profile Settings', icon: User, badge: undefined },
-  { id: 'company-settings', label: 'Company Settings', icon: Settings, superAdminOnly: true, badge: undefined },
+// ─── Education ────────────────────────────────────────────────────────────────
+const educationGroups: MenuGroup[] = [
+  {
+    group: 'Workspace',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'workspace', label: 'Workspace', icon: Briefcase },
+    ],
+  },
+  {
+    group: 'Manage',
+    items: [
+      { id: 'students', label: 'Students', icon: Users2 },
+      { id: 'courses', label: 'Courses', icon: BookOpen },
+      { id: 'batches', label: 'Batches', icon: CalendarCheck },
+      { id: 'enrollments', label: 'Enrollments', icon: Users },
+      { id: 'attendance', label: 'Attendance', icon: Calendar },
+      { id: 'fees', label: 'Fees', icon: DollarSign },
+    ],
+  },
+  {
+    group: 'Team',
+    items: [
+      { id: 'teachers', label: 'Teachers', icon: GraduationCap },
+      { id: 'employees', label: 'Employees', icon: UserCheck },
+      { id: 'employee-attendance', label: 'Employee Attendance', icon: CalendarCheck },
+      { id: 'team', label: 'Team', icon: UserCog },
+    ],
+  },
+  {
+    group: 'Communication',
+    items: [
+      { id: 'whatsapp-inbox', label: 'WhatsApp Inbox', icon: MessageSquare },
+      { id: 'telephony', label: 'Telephony', icon: Phone },
+      { id: 'templates', label: 'WA Templates', icon: LayoutTemplate, metaOnly: true },
+    ],
+  },
+  {
+    group: 'Account & Analytics',
+    items: [
+      { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+      { id: 'reports', label: 'Reports', icon: BarChart2 },
+      { id: 'credits', label: 'Credits', icon: Wallet },
+      { id: 'billing', label: 'Billing', icon: CreditCard },
+    ],
+  },
+  {
+    group: 'Settings & Support',
+    items: [
+      { id: 'profile-settings', label: 'Profile Settings', icon: User },
+      { id: 'company-settings', label: 'Company Settings', icon: Settings, superAdminOnly: true },
+      { id: 'support', label: 'Support', icon: LifeBuoy },
+    ],
+  },
 ];
 
-/* healthcare removed */
-
-const automobileMenuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: undefined },
-  { id: 'vehicles', label: 'Vehicles', icon: Car, badge: undefined },
-  { id: 'leads', label: 'Leads', icon: Users, badge: undefined },
-  { id: 'test-drives', label: 'Test Drives', icon: Calendar, badge: undefined },
-  { id: 'bookings', label: 'Bookings', icon: FileCheck, badge: undefined },
-  { id: 'deals', label: 'Deals', icon: Briefcase, badge: undefined },
-  { id: 'employees', label: 'Employees', icon: UserCheck, badge: undefined },
-  { id: 'employee-attendance', label: 'Employee Attendance', icon: Calendar, badge: undefined },
-  { id: 'telephony', label: 'Telephony', icon: Phone, badge: undefined },
-  { id: 'whatsapp-inbox', label: 'WhatsApp Inbox', icon: MessageSquare, badge: undefined },
-  { id: 'workspace', label: 'Workspace', icon: Briefcase, badge: undefined },
-  { id: 'team', label: 'Team', icon: UserCog, badge: undefined },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3, badge: undefined },
-  { id: 'credits', label: 'Credits', icon: Wallet, badge: undefined },
-  { id: 'billing', label: 'Billing', icon: CreditCard, badge: undefined },
-  { id: 'templates', label: 'WA Templates', icon: LayoutTemplate, badge: undefined, metaOnly: true },
-  { id: 'support', label: 'Support', icon: LifeBuoy, badge: undefined },
-  { id: 'profile-settings', label: 'Profile Settings', icon: User, badge: undefined },
-  { id: 'company-settings', label: 'Company Settings', icon: Settings, superAdminOnly: true, badge: undefined },
+// ─── Automobile ───────────────────────────────────────────────────────────────
+const automobileGroups: MenuGroup[] = [
+  {
+    group: 'Workspace',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'workspace', label: 'Workspace', icon: Briefcase },
+    ],
+  },
+  {
+    group: 'Manage',
+    items: [
+      { id: 'leads', label: 'Leads', icon: Users },
+      { id: 'vehicles', label: 'Vehicles', icon: Car },
+      { id: 'test-drives', label: 'Test Drives', icon: Calendar },
+      { id: 'bookings', label: 'Bookings', icon: FileCheck },
+      { id: 'deals', label: 'Deals', icon: Briefcase },
+    ],
+  },
+  {
+    group: 'Team',
+    items: [
+      { id: 'employees', label: 'Employees', icon: UserCheck },
+      { id: 'employee-attendance', label: 'Employee Attendance', icon: CalendarCheck },
+      { id: 'team', label: 'Team', icon: UserCog },
+    ],
+  },
+  {
+    group: 'Communication',
+    items: [
+      { id: 'whatsapp-inbox', label: 'WhatsApp Inbox', icon: MessageSquare },
+      { id: 'telephony', label: 'Telephony', icon: Phone },
+      { id: 'templates', label: 'WA Templates', icon: LayoutTemplate, metaOnly: true },
+    ],
+  },
+  {
+    group: 'Account & Analytics',
+    items: [
+      { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+      { id: 'reports', label: 'Reports', icon: BarChart2 },
+      { id: 'credits', label: 'Credits', icon: Wallet },
+      { id: 'billing', label: 'Billing', icon: CreditCard },
+    ],
+  },
+  {
+    group: 'Settings & Support',
+    items: [
+      { id: 'profile-settings', label: 'Profile Settings', icon: User },
+      { id: 'company-settings', label: 'Company Settings', icon: Settings, superAdminOnly: true },
+      { id: 'support', label: 'Support', icon: LifeBuoy },
+    ],
+  },
 ];
 
-/* online business removed */
-
-const internalCRMMenuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: undefined },
-  { id: 'leads', label: 'Leads', icon: Users, badge: undefined },
-  { id: 'demos', label: 'Demo Scheduled', icon: Video, badge: undefined },
-  { id: 'companies', label: 'Companies', icon: Building2, badge: undefined },
-  { id: 'employees', label: 'Employees', icon: UserCheck, badge: undefined },
-  { id: 'employee-attendance', label: 'Employee Attendance', icon: Calendar, badge: undefined },
-  { id: 'whatsapp-inbox', label: 'WhatsApp Inbox', icon: MessageSquare, badge: undefined },
-  { id: 'telephony', label: 'Telephony', icon: Phone, badge: undefined },
-  { id: 'workspace', label: 'Workspace', icon: Briefcase, badge: undefined },
-  { id: 'team', label: 'Team', icon: UserCog, badge: undefined },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3, badge: undefined },
-  { id: 'credits', label: 'Credits', icon: Wallet, badge: undefined },
-  { id: 'templates', label: 'WA Templates', icon: LayoutTemplate, badge: undefined, metaOnly: true },
-  { id: 'support', label: 'Client Support', icon: LifeBuoy, badge: undefined },
-  { id: 'profile-settings', label: 'Profile Settings', icon: User, badge: undefined },
-  { id: 'company-settings', label: 'Platform Settings', icon: Settings, superAdminOnly: true, badge: undefined },
+// ─── Internal CRM ─────────────────────────────────────────────────────────────
+const internalCRMGroups: MenuGroup[] = [
+  {
+    group: 'Workspace',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'workspace', label: 'Workspace', icon: Briefcase },
+    ],
+  },
+  {
+    group: 'Manage',
+    items: [
+      { id: 'leads', label: 'Platform Leads', icon: Users },
+      { id: 'demos', label: 'Demo Scheduled', icon: Video },
+      { id: 'companies', label: 'Companies', icon: Building2 },
+    ],
+  },
+  {
+    group: 'Team',
+    items: [
+      { id: 'employees', label: 'Employees', icon: UserCheck },
+      { id: 'employee-attendance', label: 'Employee Attendance', icon: CalendarCheck },
+      { id: 'team', label: 'Team', icon: UserCog },
+    ],
+  },
+  {
+    group: 'Communication',
+    items: [
+      { id: 'whatsapp-inbox', label: 'WhatsApp Inbox', icon: MessageSquare },
+      { id: 'telephony', label: 'Telephony', icon: Phone },
+      { id: 'templates', label: 'WA Templates', icon: LayoutTemplate, metaOnly: true },
+    ],
+  },
+  {
+    group: 'Account & Analytics',
+    items: [
+      { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+      { id: 'reports', label: 'Reports', icon: BarChart2 },
+      { id: 'credits', label: 'Credits', icon: Wallet },
+      { id: 'billing', label: 'Billing', icon: CreditCard },
+    ],
+  },
+  {
+    group: 'Settings & Support',
+    items: [
+      { id: 'profile-settings', label: 'Profile Settings', icon: User },
+      { id: 'company-settings', label: 'Platform Settings', icon: Settings, superAdminOnly: true },
+      { id: 'support', label: 'Client Support', icon: LifeBuoy },
+    ],
+  },
 ];
-
-const REPORTS_MENU_ITEM = {
-  id: 'reports',
-  label: 'Reports',
-  icon: BarChart3,
-  badge: undefined as number | undefined,
-};
 
 export function Sidebar({ activeTab, onTabChange, onCollapsedChange }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
@@ -146,6 +281,32 @@ export function Sidebar({ activeTab, onTabChange, onCollapsedChange }: SidebarPr
     return () => window.removeEventListener('toggle-mobile-sidebar', handler);
   }, []);
 
+  const isSuperAdmin = profile?.role === 'super_admin';
+  const isAdminRole = profile?.role === 'super_admin' || profile?.role === 'admin';
+  const canSeeTeamReports = profile?.role === 'super_admin' || profile?.role === 'admin' || profile?.role === 'manager';
+
+  const baseGroups: MenuGroup[] = useMemo(() => {
+    if (industry === 'education') return educationGroups;
+    if (industry === 'automobile_dealers') return automobileGroups;
+    if (industry === 'internal_crm') return internalCRMGroups;
+    return realEstateGroups;
+  }, [industry]);
+
+  // Filter items per visibility rules
+  const visibleGroups = useMemo(() => {
+    return baseGroups
+      .map(group => ({
+        ...group,
+        items: group.items.filter(item => {
+          if (item.superAdminOnly && !isSuperAdmin) return false;
+          if (item.metaOnly && !isMetaProvider) return false;
+          if (item.id === 'reports' && !canSeeTeamReports) return false;
+          return true;
+        }),
+      }))
+      .filter(group => group.items.length > 0);
+  }, [baseGroups, isSuperAdmin, isMetaProvider, canSeeTeamReports]);
+
   if (industryLoading || !isLoaded) {
     return (
       <aside className="w-64 h-screen flex items-center justify-center">
@@ -153,36 +314,6 @@ export function Sidebar({ activeTab, onTabChange, onCollapsedChange }: SidebarPr
       </aside>
     );
   }
-  const isSuperAdmin = profile?.role === 'super_admin';
-
-  const canSeeTeamReports =
-    profile?.role === 'super_admin' || profile?.role === 'admin' || profile?.role === 'manager';
-
-  const baseMenuItems = useMemo(() => {
-    if (industry === 'education') return educationMenuItems;
-    if (industry === 'automobile_dealers') return automobileMenuItems;
-    if (industry === 'internal_crm') return internalCRMMenuItems;
-    return realEstateMenuItems;
-  }, [industry]);
-
-  const menuItems = useMemo(() => {
-    const items = [...baseMenuItems];
-    if (canSeeTeamReports) {
-      const supportIdx = items.findIndex((i) => i.id === 'support');
-      if (supportIdx >= 0) {
-        items.splice(supportIdx, 0, REPORTS_MENU_ITEM);
-      } else {
-        items.push(REPORTS_MENU_ITEM);
-      }
-    }
-    return items;
-  }, [baseMenuItems, canSeeTeamReports]);
-
-  const visibleMenuItems = menuItems.filter((item) => {
-    if (item.superAdminOnly && !isSuperAdmin) return false;
-    if ((item as any).metaOnly && !isMetaProvider) return false;
-    return true;
-  });
 
   return (
     <>
@@ -196,16 +327,14 @@ export function Sidebar({ activeTab, onTabChange, onCollapsedChange }: SidebarPr
         className={cn(
           'fixed left-0 top-0 z-40 h-screen h-[100dvh] bg-sidebar flex flex-col overflow-hidden',
           'transition-all duration-300',
-          // Desktop behavior
           !isMobile && (collapsed ? 'w-16' : 'w-64'),
-          // Mobile behavior — always w-64, slides in/out
           isMobile && 'w-64',
           isMobile && (mobileOpen ? 'translate-x-0' : '-translate-x-full'),
           activeTab === 'reports' && 'print:hidden'
         )}
       >
         {/* Logo */}
-        <div className="flex h-16 items-center justify-between px-4 border-b border-sidebar-border">
+        <div className="flex h-16 items-center justify-between px-4 border-b border-sidebar-border shrink-0">
           {!collapsed && (
             <BrandLogo variant="header" linkToHome={false} className="shadow-none ring-0" />
           )}
@@ -235,67 +364,85 @@ export function Sidebar({ activeTab, onTabChange, onCollapsedChange }: SidebarPr
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
-          {visibleMenuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            const isAdminRole = profile?.role === 'super_admin' || profile?.role === 'admin';
-            const supportUnread =
-              item.id === 'support' &&
-              isAdminRole &&
-              ticketStats?.unread_by_admin &&
-              ticketStats.unread_by_admin > 0
-                ? ticketStats.unread_by_admin
-                : undefined;
-            const badge = supportUnread ?? item.badge;
+        <nav className="flex-1 px-2.5 py-3 overflow-y-auto space-y-0.5 sidebar-scrollbar">
+          {visibleGroups.map((group, gi) => (
+            <div key={group.group} className={cn(gi > 0 && 'mt-3.5')}>
+              {/* Group Label */}
+              {!collapsed && (
+                <p className="px-2.5 pb-1 text-[10.5px] font-bold uppercase tracking-wider text-sidebar-foreground/45 select-none">
+                  {group.group}
+                </p>
+              )}
+              {collapsed && gi > 0 && (
+                <div className="mx-2.5 my-2 h-px bg-sidebar-border/60" />
+              )}
 
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  onTabChange(item.id);
-                  if (isMobile) setMobileOpen(false);
-                }}
-                className={cn(
-                  'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group relative',
-                  isActive
-                    ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                    : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-                )}
-              >
-                <Icon className={cn('w-5 h-5 flex-shrink-0', isActive && 'text-sidebar-primary-foreground')} />
-                {!collapsed && (
-                  <>
-                    <span className="font-medium text-sm">{item.label}</span>
-                    {badge != null && badge !== undefined && (
-                      <span className="ml-auto bg-destructive text-destructive-foreground text-xs font-semibold px-2 py-0.5 rounded-full">
-                        {badge}
-                      </span>
-                    )}
-                  </>
-                )}
-                {collapsed && badge != null && badge !== undefined && (
-                  <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-xs font-semibold w-5 h-5 flex items-center justify-center rounded-full">
-                    {badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+              {/* Items */}
+              <div className="space-y-0.5">
+                {group.items.map(item => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+
+                  const supportUnread =
+                    item.id === 'support' &&
+                    isAdminRole &&
+                    ticketStats?.unread_by_admin &&
+                    ticketStats.unread_by_admin > 0
+                      ? ticketStats.unread_by_admin
+                      : undefined;
+                  const badge = supportUnread ?? item.badge;
+
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        onTabChange(item.id);
+                        if (isMobile) setMobileOpen(false);
+                      }}
+                      className={cn(
+                        'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg transition-all duration-150 group relative text-left',
+                        isActive
+                          ? 'bg-sidebar-primary text-sidebar-primary-foreground font-semibold shadow-xs'
+                          : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                      )}
+                      title={collapsed ? item.label : undefined}
+                    >
+                      <Icon className={cn('w-4 h-4 flex-shrink-0 transition-transform duration-150 group-hover:scale-105', isActive && 'text-sidebar-primary-foreground')} />
+                      {!collapsed && (
+                        <>
+                          <span className="font-medium text-xs md:text-sm tracking-tight truncate">{item.label}</span>
+                          {badge != null && badge !== undefined && (
+                            <span className="ml-auto bg-destructive text-destructive-foreground text-[10.5px] font-bold font-mono tabular-nums px-2 py-0.5 rounded-full shadow-xs">
+                              {badge}
+                            </span>
+                          )}
+                        </>
+                      )}
+                      {collapsed && badge != null && badge !== undefined && (
+                        <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold font-mono tabular-nums w-5 h-5 flex items-center justify-center rounded-full shadow-xs">
+                          {badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
         {/* User Profile */}
-        <div className="p-3 border-t border-sidebar-border">
-          <div className={cn('flex items-center gap-3', collapsed && 'justify-center')}>
-            <div className="w-9 h-9 rounded-full gradient-primary flex items-center justify-center text-sidebar-primary-foreground font-semibold text-sm">
+        <div className="p-3 border-t border-sidebar-border/80 shrink-0">
+          <div className={cn('flex items-center gap-2.5', collapsed && 'justify-center')}>
+            <div className="w-8 h-8 rounded-full gradient-primary flex items-center justify-center text-sidebar-primary-foreground font-bold text-xs shrink-0 shadow-xs ring-1 ring-white/10">
               {profile?.name
                 ? profile.name.split(' ').filter(Boolean).slice(0, 2).map((w: string) => w[0].toUpperCase()).join('')
                 : '?'}
             </div>
             {!collapsed && (
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-sidebar-foreground truncate">{profile?.name || 'Admin'}</p>
-                <p className="text-xs text-muted-foreground truncate">{profile?.role || 'admin'}</p>
+                <p className="text-xs font-semibold text-sidebar-foreground truncate tracking-tight">{profile?.name || 'Admin'}</p>
+                <p className="text-[11px] text-muted-foreground truncate capitalize">{profile?.role || 'admin'}</p>
               </div>
             )}
           </div>

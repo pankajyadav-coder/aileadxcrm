@@ -264,6 +264,7 @@ export interface Database {
           email: string | null
           location: string | null
           property_type: string | null
+          client_type: string | null
           budget: string | null
           source: string | null
           notes: string | null
@@ -298,6 +299,7 @@ export interface Database {
           email?: string | null
           location?: string | null
           property_type?: string | null
+          client_type?: string | null
           budget?: string | null
           source?: string | null
           notes?: string | null
@@ -332,6 +334,7 @@ export interface Database {
           email?: string | null
           location?: string | null
           property_type?: string | null
+          client_type?: string | null
           budget?: string | null
           source?: string | null
           notes?: string | null

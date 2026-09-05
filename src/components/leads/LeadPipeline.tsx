@@ -11,6 +11,8 @@ type LeadStage = Enums<'lead_stage'>;
 
 interface LeadPipelineProps {
   onOpenHistory?: (lead: Lead) => void;
+  clientFilter?: 'all' | 'buyer' | 'seller';
+  leads?: Lead[];
 }
 
 const stages: { id: LeadStage; label: string; color: string }[] = [
@@ -23,27 +25,34 @@ const stages: { id: LeadStage; label: string; color: string }[] = [
   { id: 'closed-lost', label: 'Closed Lost', color: 'bg-destructive' },
 ];
 
-export function LeadPipeline({ onOpenHistory }: LeadPipelineProps) {
-  const { data: leads, isLoading } = useLeads();
+export function LeadPipeline({ onOpenHistory, clientFilter = 'all', leads: customLeads }: LeadPipelineProps) {
+  const { data: dbLeads, isLoading } = useLeads();
+  const leads = customLeads ?? dbLeads;
   const updateLead = useUpdateLead();
   const [draggedLead, setDraggedLead] = useState<Lead | null>(null);
   const { search } = useSectionSearch();
 
-  const filteredLeads = useMemo(
-    () =>
-      filterBySearch(leads, search, (lead) => [
-        lead.name,
-        lead.phone,
-        lead.email,
-        lead.source,
-        lead.property_type,
-        lead.location,
-        lead.budget,
-        lead.stage,
-        lead.lead_status,
-      ]),
-    [leads, search]
-  );
+  const filteredLeads = useMemo(() => {
+    let list = leads || [];
+    if (clientFilter === 'buyer') {
+      list = list.filter((lead) => lead.client_type === 'buyer' || !lead.client_type);
+    } else if (clientFilter === 'seller') {
+      list = list.filter((lead) => lead.client_type === 'seller');
+    }
+
+    return filterBySearch(list, search, (lead) => [
+      lead.name,
+      lead.phone,
+      lead.email,
+      lead.source,
+      lead.property_type,
+      lead.location,
+      lead.budget,
+      lead.stage,
+      lead.lead_status,
+      lead.client_type,
+    ]);
+  }, [leads, search, clientFilter]);
 
   const getLeadsByStage = (stage: LeadStage) => {
     return filteredLeads.filter((lead) => lead.stage === stage);
@@ -93,15 +102,15 @@ export function LeadPipeline({ onOpenHistory }: LeadPipelineProps) {
           const stageLeads = getLeadsByStage(stage.id);
           return (
             <div key={stage.id} className="w-72 flex-shrink-0">
-              <div className="flex items-center gap-2 mb-4 px-1">
-                <div className={cn('w-3 h-3 rounded-full', stage.color)} />
-                <h3 className="font-semibold text-foreground text-sm">{stage.label}</h3>
-                <span className="ml-auto bg-secondary text-secondary-foreground text-xs font-medium px-2 py-0.5 rounded-full">
+              <div className="flex items-center gap-2 mb-3 px-1">
+                <div className={cn('w-2.5 h-2.5 rounded-full shrink-0', stage.color)} />
+                <h3 className="font-semibold text-foreground text-sm tracking-tight">{stage.label}</h3>
+                <span className="ml-auto bg-background text-foreground/80 border border-border/80 text-[11px] font-bold font-mono tabular-nums px-2 py-0.5 rounded-full shadow-xs">
                   {stageLeads.length}
                 </span>
               </div>
               <div
-                className="space-y-3 min-h-[200px] p-2 rounded-xl bg-secondary/50 transition-colors hover:bg-secondary/70"
+                className="space-y-3 min-h-[220px] p-2.5 rounded-xl bg-secondary/40 border border-border/40 transition-colors hover:bg-secondary/60"
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(e, stage.id)}
               >
@@ -115,7 +124,7 @@ export function LeadPipeline({ onOpenHistory }: LeadPipelineProps) {
                   />
                 ))}
                 {stageLeads.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground text-sm">
+                  <div className="text-center py-10 text-muted-foreground/60 text-xs italic">
                     No leads in this stage
                   </div>
                 )}

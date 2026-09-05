@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
 import { AutoLeadPipeline } from './AutoLeadPipeline';
 import { useAutoLeads, useCreateAutoLead, useUpdateAutoLead, useDeleteAutoLead, type AutoLead } from '@/hooks/useAutoLeads';
-import { LayoutGrid, List, Filter, Download, Upload, MessageCircle, Phone, History, Edit, Trash2 } from 'lucide-react';
+import { LayoutGrid, List, Filter, Download, Upload, MessageCircle, Phone, History, Edit, Trash2, X, RotateCcw } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,6 +30,10 @@ import { filterBySearch } from '@/lib/sectionSearch';
 import { ImportCSVDialog } from '@/components/leads/ImportCSVDialog';
 import type { FieldDef } from '@/components/leads/ImportCSVDialog';
 import { generateCSV, downloadCSV, normalizePhone } from '@/lib/csvUtils';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { matchesDateRange, DATE_RANGE_OPTIONS } from '@/lib/dateFilters';
 
 const AUTO_LEAD_FIELD_DEFS: FieldDef[] = [
   { key: 'Name', label: 'Name', required: true, aliases: ['name', 'fullname', 'leadname', 'customername', 'clientname', 'contactname', 'firstname'] },
@@ -105,7 +110,19 @@ function StatusSelect({ leadId, status } : { leadId: string, status: string }) {
 
 export function AutoLeadsView() {
   const [viewMode, setViewMode] = useState<'pipeline' | 'list'>('pipeline');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filters, setFilters] = useState({
+    status: 'all',
+    preferred_vehicle_type: 'all',
+    preferred_brand: 'all',
+    source: 'all',
+    assigned_to: 'all',
+    financing_needed: 'all',
+    test_drive_requested: 'all',
+    date_range: 'all_time',
+  });
   const { data: leads, isLoading } = useAutoLeads();
+  const { data: profiles } = useProfiles();
   const deleteLead = useDeleteAutoLead();
   const createLead = useCreateAutoLead();
   const createWhatsAppConversation = useCreateWhatsAppConversation();
@@ -117,21 +134,90 @@ export function AutoLeadsView() {
   const { search } = useSectionSearch();
   const [importDialogOpen, setImportDialogOpen] = useState(false);
 
-  const filteredLeads = useMemo(
-    () =>
-      filterBySearch(leads, search, (lead) => [
-        lead.name,
-        lead.phone,
-        lead.email,
-        lead.preferred_brand,
-        lead.preferred_model,
-        lead.budget_min != null ? String(lead.budget_min) : undefined,
-        lead.budget_max != null ? String(lead.budget_max) : undefined,
-        lead.status,
-        lead.source,
-      ]),
-    [leads, search]
-  );
+  const availableBrands = useMemo(() => {
+    const defaults = ['Maruti Suzuki', 'Hyundai', 'Tata Motors', 'Mahindra', 'Toyota', 'Honda', 'Kia', 'Volkswagen', 'Skoda', 'MG', 'BMW', 'Mercedes-Benz', 'Audi', 'Other'];
+    const leadBrands = (leads || []).map(l => l.preferred_brand).filter(Boolean) as string[];
+    return Array.from(new Set([...defaults, ...leadBrands])).sort();
+  }, [leads]);
+
+  const availableSources = useMemo(() => {
+    const defaults = ['Website', 'Walk-in', 'Facebook Ads', 'Google Ads', 'CarDekho', 'CarWale', 'Referral', 'Phone Inquiry', 'Other'];
+    const leadSources = (leads || []).map(l => l.source).filter(Boolean) as string[];
+    return Array.from(new Set([...defaults, ...leadSources])).sort();
+  }, [leads]);
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filters.status !== 'all') count++;
+    if (filters.preferred_vehicle_type !== 'all') count++;
+    if (filters.preferred_brand !== 'all') count++;
+    if (filters.source !== 'all') count++;
+    if (filters.assigned_to !== 'all') count++;
+    if (filters.financing_needed !== 'all') count++;
+    if (filters.test_drive_requested !== 'all') count++;
+    if (filters.date_range !== 'all_time') count++;
+    return count;
+  }, [filters]);
+
+  const resetFilters = () => {
+    setFilters({
+      status: 'all',
+      preferred_vehicle_type: 'all',
+      preferred_brand: 'all',
+      source: 'all',
+      assigned_to: 'all',
+      financing_needed: 'all',
+      test_drive_requested: 'all',
+      date_range: 'all_time',
+    });
+  };
+
+  const filteredLeads = useMemo(() => {
+    let list = leads || [];
+
+    if (filters.status !== 'all') {
+      list = list.filter((l) => l.status === filters.status);
+    }
+    if (filters.preferred_vehicle_type !== 'all') {
+      list = list.filter((l) => l.preferred_vehicle_type?.toLowerCase() === filters.preferred_vehicle_type.toLowerCase());
+    }
+    if (filters.preferred_brand !== 'all') {
+      list = list.filter((l) => l.preferred_brand?.toLowerCase() === filters.preferred_brand.toLowerCase());
+    }
+    if (filters.assigned_to === 'unassigned') {
+      list = list.filter((l) => !l.assigned_to);
+    } else if (filters.assigned_to !== 'all') {
+      list = list.filter((l) => l.assigned_to === filters.assigned_to);
+    }
+    if (filters.source !== 'all') {
+      list = list.filter((l) => l.source?.toLowerCase() === filters.source.toLowerCase());
+    }
+    if (filters.financing_needed === 'yes') {
+      list = list.filter((l) => l.financing_needed === true);
+    } else if (filters.financing_needed === 'no') {
+      list = list.filter((l) => !l.financing_needed);
+    }
+    if (filters.test_drive_requested === 'yes') {
+      list = list.filter((l) => l.test_drive_requested === true);
+    } else if (filters.test_drive_requested === 'no') {
+      list = list.filter((l) => !l.test_drive_requested);
+    }
+    if (filters.date_range !== 'all_time') {
+      list = list.filter((l) => matchesDateRange(l.created_at, filters.date_range));
+    }
+
+    return filterBySearch(list, search, (lead) => [
+      lead.name,
+      lead.phone,
+      lead.email,
+      lead.preferred_brand,
+      lead.preferred_model,
+      lead.budget_min != null ? String(lead.budget_min) : undefined,
+      lead.budget_max != null ? String(lead.budget_max) : undefined,
+      lead.status,
+      lead.source,
+    ]);
+  }, [leads, search, filters]);
 
   const handleDelete = async (leadId: string, leadName: string) => {
     try {
@@ -170,44 +256,27 @@ export function AutoLeadsView() {
 
   const handleAddToWhatsApp = async (lead: AutoLead) => {
     try {
-      // Validate required fields
-      if (!lead.phone || !lead.name) {
-        toast.error('Lead phone and name are required');
+      if (!lead.phone || !lead.name || !lead.company_id) {
+        toast.error('Lead phone, name, and company information are required');
         return;
       }
-
-      // Validate company_id
-      if (!lead.company_id) {
-        toast.error('Lead company information is missing');
-        return;
-      }
-
-      // Format phone number with +91 country code if not already present
       const phoneNumber = lead.phone.startsWith('+91') ? lead.phone : `+91${lead.phone}`;
-
-      // Check if conversation with this phone number already exists
       const existingConversation = await checkExistingConversation(phoneNumber, lead.company_id);
-
       if (existingConversation) {
-        // If conversation exists but has no name, update it
         if (!existingConversation.contact_name || existingConversation.contact_name.trim() === '') {
           await updateConversationName(existingConversation.id, lead.name);
           toast.success(`Contact name updated for ${phoneNumber}`);
         } else {
-          // If conversation exists and already has a name, show message
           toast.info(`Contact ${phoneNumber} already exists in WhatsApp inbox`);
         }
         return;
       }
-
-      // Create new conversation if it doesn't exist
       await createWhatsAppConversation.mutateAsync({
         contact_phone: phoneNumber,
         contact_name: lead.name,
         company_id: lead.company_id,
         last_message_at: new Date().toISOString(),
       });
-
       toast.success(`Lead ${lead.name} added to WhatsApp inbox`);
     } catch (error) {
       console.error('Error adding lead to WhatsApp:', error);
@@ -215,68 +284,54 @@ export function AutoLeadsView() {
     }
   };
 
-  const updateLeadMutation = useUpdateAutoLead();
+  const updateLead = useUpdateAutoLead();
 
   const handleAddToTelephony = async (lead: AutoLead) => {
     try {
-      await updateLeadMutation.mutateAsync({
+      await updateLead.mutateAsync({
         id: lead.id,
         is_telephony_enabled: true
       });
-      toast.success('Lead enabled for telephony');
+      toast.success('Lead successfully added to the Telephony queue.');
     } catch (error) {
-      console.error('Error enabling telephony for lead:', error);
-      toast.error('Failed to enable telephony for lead');
+      console.error('Error adding lead to telephony:', error);
+      toast.error('Failed to add lead to Telephony queue');
     }
   };
 
   const handleImport = async (data: Record<string, string>[]) => {
     let successCount = 0;
     const errors: string[] = [];
-
     for (const row of data) {
-      // Rows are pre-keyed by the column-mapping dialog (canonical keys)
       const name = row['Name'];
       const phone = row['Phone'];
       const email = row['Email'];
-      const vehicle_type = row['Vehicle Type'];
+      const vehicleType = row['Vehicle Type'];
       const brand = row['Brand'];
       const model = row['Model'];
-      const budget_min = row['Budget Min'];
-      const budget_max = row['Budget Max'];
+      const budgetMin = row['Budget Min'];
+      const budgetMax = row['Budget Max'];
       const source = row['Source'];
       const status = row['Status'];
-
       if (!name || !phone) {
-        errors.push(`Row missing required fields (Name and Phone)`);
+        errors.push('Row missing required fields (Name and Phone)');
         continue;
       }
-
-      // Normalise vehicle type
-      const normalizedType = vehicle_type && ['car', 'bike'].includes(vehicle_type.toLowerCase())
-        ? (vehicle_type.toLowerCase() as 'car' | 'bike')
-        : null;
-
-      const validStatuses = ['new_lead', 'contacted', 'test_drive_scheduled', 'quotation_shared', 'negotiation_final_discussion', 'booking_done', 'delivered_sold'];
-      const normalizedStatus = status && validStatuses.includes(status.toLowerCase().replace(/[\s-]+/g, '_'))
-        ? status.toLowerCase().replace(/[\s-]+/g, '_')
-        : 'new_lead';
-
       try {
         await createLead.mutateAsync({
           name: name.trim(),
           phone: normalizePhone(phone),
           email: email?.trim() || null,
-          preferred_vehicle_type: normalizedType,
+          preferred_vehicle_type: vehicleType?.trim() as any || null,
           preferred_brand: brand?.trim() || null,
           preferred_model: model?.trim() || null,
-          budget_min: budget_min ? Number(budget_min) : null,
-          budget_max: budget_max ? Number(budget_max) : null,
+          budget_min: budgetMin ? parseFloat(budgetMin.replace(/[^0-9.]/g, '')) || null : null,
+          budget_max: budgetMax ? parseFloat(budgetMax.replace(/[^0-9.]/g, '')) || null : null,
           financing_needed: false,
           insurance_needed: false,
           test_drive_requested: false,
           source: source?.trim() || 'CSV Import',
-          status: normalizedStatus,
+          status: status?.trim() || 'new_lead',
           notes: [],
           tags: []
         });
@@ -285,14 +340,9 @@ export function AutoLeadsView() {
         errors.push(`Failed to import ${name}: ${err.message || 'Unknown error'}`);
       }
     }
-
     if (errors.length > 0) {
-      console.error(errors);
-      if (successCount === 0) {
-        throw new Error(`All imports failed. e.g. ${errors[0]}`);
-      } else {
-        toast.warning(`Imported ${successCount} leads, but ${errors.length} failed.`);
-      }
+      if (successCount === 0) throw new Error(`All imports failed. e.g. ${errors[0]}`);
+      else toast.warning(`Imported ${successCount} leads, but ${errors.length} failed.`);
     }
   };
 
@@ -324,6 +374,16 @@ export function AutoLeadsView() {
     toast.success('Leads exported successfully');
   };
 
+  const autoStageOptions = [
+    { value: 'new_lead', label: 'New Lead' },
+    { value: 'contacted', label: 'Contacted' },
+    { value: 'test_drive_scheduled', label: 'Test Drive Scheduled' },
+    { value: 'quotation_shared', label: 'Quotation Shared' },
+    { value: 'negotiation_final_discussion', label: 'Negotiation / Final Discussion' },
+    { value: 'booking_done', label: 'Booking Done' },
+    { value: 'delivered_sold', label: 'Delivered / Sold' },
+  ];
+
   return (
     <div className="space-y-4 animate-fade-in">
       {/* Toolbar */}
@@ -350,20 +410,304 @@ export function AutoLeadsView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
-            <Filter className="w-4 h-4 mr-2" />
-            Filters
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setImportDialogOpen(true)} className="flex-1 sm:flex-none">
-            <Upload className="w-4 h-4 mr-2" />
+          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant={activeFilterCount > 0 ? 'default' : 'outline'}
+                size="sm"
+                className={cn(
+                  "flex-1 sm:flex-none h-9 text-xs font-medium transition-all shadow-xs",
+                  activeFilterCount > 0 && "bg-primary text-primary-foreground font-semibold shadow-sm"
+                )}
+              >
+                <Filter className="w-3.5 h-3.5 mr-1.5" />
+                Filters
+                {activeFilterCount > 0 && (
+                  <span className="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold font-mono rounded-full bg-white/20 text-white leading-none">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 sm:w-96 p-4 max-h-[85vh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-border/80">
+                <div className="flex items-center gap-2">
+                  <Filter className="w-4 h-4 text-primary" />
+                  <h4 className="font-semibold text-sm text-foreground tracking-tight">Filter Automobile Leads</h4>
+                </div>
+                {activeFilterCount > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={resetFilters}
+                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <RotateCcw className="w-3 h-3 mr-1" />
+                    Reset
+                  </Button>
+                )}
+              </div>
+
+              <div className="space-y-3.5 text-xs">
+                {/* Stage */}
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Lead Stage</Label>
+                  <Select
+                    value={filters.status}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, status: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All Stages" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Stages</SelectItem>
+                      {autoStageOptions.map(opt => (
+                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Preferred Brand */}
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Preferred Brand</Label>
+                  <Select
+                    value={filters.preferred_brand}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, preferred_brand: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All Brands" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Brands</SelectItem>
+                      {availableBrands.map(b => (
+                        <SelectItem key={b} value={b}>{b}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Vehicle Type */}
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Vehicle Type</Label>
+                  <Select
+                    value={filters.preferred_vehicle_type}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, preferred_vehicle_type: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All Vehicle Types" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Vehicle Types</SelectItem>
+                      <SelectItem value="car">Car</SelectItem>
+                      <SelectItem value="bike">Bike / Two-Wheeler</SelectItem>
+                      <SelectItem value="commercial">Commercial</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Assigned Member */}
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Assigned Member</Label>
+                  <Select
+                    value={filters.assigned_to}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, assigned_to: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All Members" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Members</SelectItem>
+                      <SelectItem value="unassigned">Unassigned</SelectItem>
+                      {(profiles || []).map(p => (
+                        <SelectItem key={p.user_id} value={p.user_id}>{p.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Lead Source</Label>
+                  <Select
+                    value={filters.source}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, source: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All Sources" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Sources</SelectItem>
+                      {availableSources.map(src => (
+                        <SelectItem key={src} value={src}>{src}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Financing Requirement</Label>
+                  <Select
+                    value={filters.financing_needed}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, financing_needed: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All</SelectItem>
+                      <SelectItem value="yes">Needs Finance</SelectItem>
+                      <SelectItem value="no">No Finance Needed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Test Drive Requested</Label>
+                  <Select
+                    value={filters.test_drive_requested}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, test_drive_requested: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All</SelectItem>
+                      <SelectItem value="yes">Test Drive Requested</SelectItem>
+                      <SelectItem value="no">No Test Drive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground mb-1 block">Date Added</Label>
+                  <Select
+                    value={filters.date_range}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, date_range: val }))}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="All Time" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DATE_RANGE_OPTIONS.map(opt => (
+                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="pt-2 flex justify-between items-center">
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    Showing {filteredLeads.length} of {leads?.length || 0} leads
+                  </span>
+                  <Button size="sm" onClick={() => setFilterOpen(false)} className="h-8 px-3 text-xs font-medium">
+                    Apply Filters
+                  </Button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          <Button variant="outline" size="sm" onClick={() => setImportDialogOpen(true)} className="flex-1 sm:flex-none h-9 text-xs font-medium">
+            <Upload className="w-3.5 h-3.5 mr-1.5" />
             Import CSV
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExport} className="flex-1 sm:flex-none">
-            <Download className="w-4 h-4 mr-2" />
+          <Button variant="outline" size="sm" onClick={handleExport} className="flex-1 sm:flex-none h-9 text-xs font-medium">
+            <Download className="w-3.5 h-3.5 mr-1.5" />
             Export
           </Button>
         </div>
       </div>
+
+      {activeFilterCount > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-secondary/50 border border-border/80 text-xs">
+          <span className="text-muted-foreground font-medium mr-1 text-xs">Active filters:</span>
+          {filters.status !== 'all' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Stage: <strong>{autoStageOptions.find(s => s.value === filters.status)?.label || filters.status}</strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, status: 'all' }))}
+              />
+            </span>
+          )}
+          {filters.preferred_brand !== 'all' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Brand: <strong>{filters.preferred_brand}</strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, preferred_brand: 'all' }))}
+              />
+            </span>
+          )}
+          {filters.preferred_vehicle_type !== 'all' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Type: <strong className="capitalize">{filters.preferred_vehicle_type}</strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, preferred_vehicle_type: 'all' }))}
+              />
+            </span>
+          )}
+          {filters.assigned_to !== 'all' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Assignee: <strong>
+                {filters.assigned_to === 'unassigned'
+                  ? 'Unassigned'
+                  : profiles?.find(p => p.user_id === filters.assigned_to)?.name || 'Member'}
+              </strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, assigned_to: 'all' }))}
+              />
+            </span>
+          )}
+          {filters.source !== 'all' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Source: <strong>{filters.source}</strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, source: 'all' }))}
+              />
+            </span>
+          )}
+          {filters.financing_needed !== 'all' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Finance: <strong>{filters.financing_needed === 'yes' ? 'Needs Finance' : 'No Finance'}</strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, financing_needed: 'all' }))}
+              />
+            </span>
+          )}
+          {filters.test_drive_requested !== 'all' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Test Drive: <strong>{filters.test_drive_requested === 'yes' ? 'Requested' : 'None'}</strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, test_drive_requested: 'all' }))}
+              />
+            </span>
+          )}
+          {filters.date_range !== 'all_time' && (
+            <span className="inline-flex items-center gap-1.5 bg-background px-2.5 py-1 rounded-md border border-border/80 text-xs text-foreground shadow-xs">
+              Date: <strong>{DATE_RANGE_OPTIONS.find(d => d.value === filters.date_range)?.label || filters.date_range}</strong>
+              <X
+                className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilters(prev => ({ ...prev, date_range: 'all_time' }))}
+              />
+            </span>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={resetFilters}
+            className="h-6 px-2 text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded ml-auto transition-colors"
+          >
+            Clear all
+          </Button>
+        </div>
+      )}
 
       <ImportCSVDialog
         open={importDialogOpen}
@@ -378,6 +722,7 @@ export function AutoLeadsView() {
       {/* Content */}
       {viewMode === 'pipeline' ? (
         <AutoLeadPipeline
+          leads={filteredLeads}
           onOpenHistory={(lead) => {
             setSelectedHistoryLeadId(lead.id);
             setSelectedHistoryLeadName(lead.name);

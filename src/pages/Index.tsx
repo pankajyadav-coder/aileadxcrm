@@ -631,7 +631,7 @@ function IndexLayout({
 
       <main
         className={cn(
-          'transition-all duration-300',
+          'transition-[margin] duration-300',
           sidebarCollapsed ? 'md:ml-16' : 'md:ml-64',
           activeTab === 'reports' && 'print:ml-0 print:w-full'
         )}

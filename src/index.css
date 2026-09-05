@@ -105,19 +105,41 @@
     @apply border-border;
   }
 
+  html {
+    scrollbar-gutter: stable;
+    overflow-y: scroll;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+
+
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
+    min-height: 100vh;
+    letter-spacing: -0.011em;
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.18);
+    color: hsl(var(--foreground));
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    letter-spacing: -0.025em;
   }
 }
 
 @layer components {
   .card-elevated {
-    @apply bg-card rounded-xl border border-border shadow-sm hover:shadow-md transition-shadow duration-200;
+    @apply bg-card rounded-xl border border-border/70 shadow-sm hover:shadow-md hover:border-border transition-all duration-200;
   }
 
   .stat-card {
-    @apply card-elevated p-6;
+    @apply card-elevated p-5 md:p-6;
   }
 
   .gradient-primary {
@@ -179,5 +201,119 @@
       opacity: 1;
       transform: scale(1);
     }
+  }
+
+  /* 4px Brand-tinted Fading Scrollbar */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary) / 0.12) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.10);
+    border-radius: 9999px;
+    transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Container hover reveals the brand-tinted thumb */
+  *:hover::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.35);
+  }
+
+  /* Direct hover on the thumb brightens it */
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.70) !important;
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background: hsl(var(--primary) / 0.90) !important;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/* ─── Radix UI scroll-lock fix ────────────────────────────────────────────────
+   Radix injects  overflow:hidden + padding-right  on <body> whenever a Dialog,
+   Sheet, DropdownMenu or Select opens, to compensate for the scrollbar it
+   thinks will disappear.  Because we already reserve that space with
+   `scrollbar-gutter: stable` + `overflow-y: scroll` on <html>, that injected
+   padding causes the whole page to shift.
+   Placing this OUTSIDE @layer so !important beats Radix's inline styles.
+────────────────────────────────────────────────────────────────────────────── */
+:root,
+html,
+body {
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+html {
+  scrollbar-gutter: stable;
+  overflow-y: scroll;
+}
+
+body {
+  padding-right: 0px !important;
+  margin-right: 0px !important;
+}
+
+body[data-scroll-locked],
+body.with-scroll-bars-hidden,
+body[style*="overflow: hidden"],
+body[style*="padding-right"],
+body[style*="margin-right"] {
+  overflow: visible !important;
+  overflow-y: scroll !important;
+  padding-right: 0px !important;
+  margin-right: 0px !important;
+  width: 100% !important;
+  position: static !important;
+}
+
+
+@layer utilities {
+  /* Sidebar-specific scrollbar: 4px, sidebar-brand tinted, fades when idle */
+  aside nav,
+  .sidebar-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--sidebar-primary) / 0.10) transparent;
+  }
+
+  aside nav::-webkit-scrollbar,
+  .sidebar-scrollbar::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  aside nav::-webkit-scrollbar-track,
+  .sidebar-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  aside nav::-webkit-scrollbar-thumb,
+  .sidebar-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--sidebar-primary) / 0.08);
+    border-radius: 9999px;
+    transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  aside nav:hover::-webkit-scrollbar-thumb,
+  .sidebar-scrollbar:hover::-webkit-scrollbar-thumb {
+    background: hsl(var(--sidebar-primary) / 0.35);
+  }
+
+  aside nav::-webkit-scrollbar-thumb:hover,
+  .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--sidebar-primary) / 0.75) !important;
   }
 }

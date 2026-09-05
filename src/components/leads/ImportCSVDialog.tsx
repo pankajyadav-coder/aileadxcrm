@@ -68,6 +68,12 @@ export const DEFAULT_LEAD_FIELD_DEFS: FieldDef[] = [
     aliases: ['propertytype', 'property', 'requirement', 'type'],
   },
   {
+    key: 'Client Type',
+    label: 'Client Type (Buyer/Seller)',
+    required: false,
+    aliases: ['clienttype', 'client', 'role', 'leadtype', 'buyerorseller', 'buyerseller'],
+  },
+  {
     key: 'Source',
     label: 'Source',
     required: false,

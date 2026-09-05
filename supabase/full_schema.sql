@@ -163,6 +163,7 @@ CREATE TABLE IF NOT EXISTS public.leads (
   email TEXT,
   location TEXT,
   property_type TEXT,
+  client_type TEXT DEFAULT 'buyer',
   budget TEXT,
   source TEXT,
   notes TEXT[] DEFAULT ARRAY[]::text[],

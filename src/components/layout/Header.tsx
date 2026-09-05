@@ -52,36 +52,36 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-sm border-b border-border">
-      <div className="flex items-center justify-between h-16 px-3 md:px-6">
+    <header className="sticky top-0 z-30 bg-background/85 backdrop-blur-md border-b border-border/80">
+      <div className="flex items-center justify-between h-16 px-4 md:px-6">
         <button
-          className="md:hidden p-2 -ml-2 rounded-md hover:bg-accent text-foreground mr-1 shrink-0"
+          className="md:hidden p-2 -ml-2 rounded-lg hover:bg-accent text-foreground mr-1.5 shrink-0 transition-colors"
           onClick={() => window.dispatchEvent(new CustomEvent('toggle-mobile-sidebar'))}
           aria-label="Open navigation menu"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        <div className="flex-1 min-w-0">
-          <h1 className="text-base md:text-xl font-semibold text-foreground truncate">
+        <div className="flex-1 min-w-0 pr-4">
+          <h1 className="text-base md:text-lg font-bold tracking-tight text-foreground truncate">
             {title}
           </h1>
           {subtitle && (
-            <p className="text-xs md:text-sm text-muted-foreground truncate hidden sm:block">
+            <p className="text-xs text-muted-foreground truncate hidden sm:block mt-0.5 font-normal">
               {subtitle}
             </p>
           )}
         </div>
 
-        <div className="flex items-center gap-2 md:gap-4">
+        <div className="flex items-center gap-2.5 md:gap-3.5">
           {showSearch && onSearchChange && (
             <div className="relative hidden md:block">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
               <Input
                 placeholder={searchPlaceholder}
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="w-64 pl-9 bg-secondary border-0"
+                className="w-64 h-9 pl-9 text-xs bg-secondary/60 border-border/60 focus:bg-background rounded-lg transition-all"
               />
             </div>
           )}
@@ -91,29 +91,29 @@ export function Header({
           {!isInternalCRM && subscriptionData && (() => {
             const planSlug = (subscriptionData as any).plan_slug ?? 'trial';
             const planColors: Record<string, string> = {
-              trial:      'bg-blue-50 border-blue-200 text-blue-700',
-              starter:    'bg-green-50 border-green-200 text-green-700',
-              growth:     'bg-blue-50 border-blue-200 text-blue-700',
-              pro:        'bg-purple-50 border-purple-200 text-purple-700',
-              enterprise: 'bg-red-50 border-red-200 text-red-700',
+              trial:      'bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400',
+              starter:    'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400',
+              growth:     'bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400',
+              pro:        'bg-purple-500/10 border-purple-500/20 text-purple-600 dark:text-purple-400',
+              enterprise: 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400',
             };
             const planColor = planColors[planSlug] ?? planColors.starter;
             const badgeColor =
               subscriptionData.isTrialActive && subscriptionData.daysLeftInTrial <= 3
-                ? 'bg-red-50 border-red-200 text-red-700 animate-pulse'
+                ? 'bg-destructive/10 border-destructive/20 text-destructive animate-pulse'
                 : subscriptionData.isTrialActive
-                  ? 'bg-amber-50 border-amber-200 text-amber-700'
+                  ? 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400'
                   : subscriptionData.isActive
                     ? planColor
-                    : 'bg-red-50 border-red-200 text-red-700';
+                    : 'bg-destructive/10 border-destructive/20 text-destructive';
             return (
               <button
                 type="button"
                 onClick={() => setUpgradeOpen(true)}
-                className={`flex items-center gap-1.5 px-2 md:px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${badgeColor}`}
+                className={`flex items-center gap-1.5 px-2.5 md:px-3 py-1 rounded-full text-xs font-semibold border transition-all ${badgeColor}`}
               >
-                {subscriptionData.isTrialActive && <Clock className="w-3 h-3 shrink-0" />}
-                {subscriptionData.isActive && <Crown className="w-3 h-3 shrink-0" />}
+                {subscriptionData.isTrialActive && <Clock className="w-3.5 h-3.5 shrink-0" />}
+                {subscriptionData.isActive && <Crown className="w-3.5 h-3.5 shrink-0" />}
                 <span className="hidden sm:inline">
                   {subscriptionData.isTrialActive
                     ? `Trial: ${subscriptionData.daysLeftInTrial}d left`
@@ -136,8 +136,8 @@ export function Header({
           )}
 
           {onAddNew && (
-            <Button onClick={onAddNew} size="sm" className="gradient-primary border-0 shrink-0">
-              <Plus className="w-4 h-4 md:mr-2" />
+            <Button onClick={onAddNew} size="sm" className="gradient-primary text-primary-foreground border-0 shrink-0 font-medium text-xs shadow-xs hover:shadow-sm">
+              <Plus className="w-3.5 h-3.5 md:mr-1.5" />
               <span className="hidden md:inline">{addNewLabel}</span>
             </Button>
           )}

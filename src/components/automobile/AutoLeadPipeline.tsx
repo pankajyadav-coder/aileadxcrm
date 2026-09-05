@@ -9,6 +9,7 @@ import { filterBySearch } from '@/lib/sectionSearch';
 
 interface AutoLeadPipelineProps {
   onOpenHistory?: (lead: AutoLead) => void;
+  leads?: AutoLead[];
 }
 
 const stages: { id: string; label: string; color: string }[] = [
@@ -21,8 +22,9 @@ const stages: { id: string; label: string; color: string }[] = [
   { id: 'delivered_sold', label: 'Delivered / Sold', color: 'bg-emerald-600' },
 ];
 
-export function AutoLeadPipeline({ onOpenHistory }: AutoLeadPipelineProps) {
-  const { data: leads, isLoading } = useAutoLeads();
+export function AutoLeadPipeline({ onOpenHistory, leads: customLeads }: AutoLeadPipelineProps) {
+  const { data: dbLeads, isLoading } = useAutoLeads();
+  const leads = customLeads ?? dbLeads;
   const updateLead = useUpdateAutoLead();
   const [draggedLead, setDraggedLead] = useState<AutoLead | null>(null);
   const { search } = useSectionSearch();
@@ -96,15 +98,15 @@ export function AutoLeadPipeline({ onOpenHistory }: AutoLeadPipelineProps) {
           const stageLeads = getLeadsByStage(stage.id);
           return (
             <div key={stage.id} className="w-72 flex-shrink-0">
-              <div className="flex items-center gap-2 mb-4 px-1">
-                <div className={cn('w-3 h-3 rounded-full', stage.color)} />
-                <h3 className="font-semibold text-foreground text-sm">{stage.label}</h3>
-                <span className="ml-auto bg-secondary text-secondary-foreground text-xs font-medium px-2 py-0.5 rounded-full">
+              <div className="flex items-center gap-2 mb-3 px-1">
+                <div className={cn('w-2.5 h-2.5 rounded-full shrink-0', stage.color)} />
+                <h3 className="font-semibold text-foreground text-sm tracking-tight">{stage.label}</h3>
+                <span className="ml-auto bg-background text-foreground/80 border border-border/80 text-[11px] font-bold font-mono tabular-nums px-2 py-0.5 rounded-full shadow-xs">
                   {stageLeads.length}
                 </span>
               </div>
               <div
-                className="space-y-3 min-h-[200px] p-2 rounded-xl bg-secondary/50 transition-colors hover:bg-secondary/70"
+                className="space-y-3 min-h-[220px] p-2.5 rounded-xl bg-secondary/40 border border-border/40 transition-colors hover:bg-secondary/60"
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(e, stage.id)}
               >
@@ -118,7 +120,7 @@ export function AutoLeadPipeline({ onOpenHistory }: AutoLeadPipelineProps) {
                   />
                 ))}
                 {stageLeads.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground text-sm">
+                  <div className="text-center py-10 text-muted-foreground/60 text-xs italic">
                     No leads in this stage
                   </div>
                 )}
